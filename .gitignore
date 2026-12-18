@@ -1,0 +1,6 @@
+data/
+dist/
+*.exe
+*.zip
+*.tar.gz
+*.bak

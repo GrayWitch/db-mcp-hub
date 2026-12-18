@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>DB MCP Hub · 数据库 MCP 控制台</title>
+  <link rel="icon" href="./favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="app hidden" id="appRoot">
+  <!-- ================= 左侧导航 ================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="12" cy="5.5" rx="7.5" ry="3"></ellipse>
+          <path d="M4.5 5.5v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-6"></path>
+          <path d="M4.5 11.5v6c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-6"></path>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>DB MCP Hub</h1>
+        <p>数据库 MCP 控制台</p>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav" aria-label="主导航">
+      <div class="nav-label">控制台</div>
+      <button class="nav-item active" data-tab="sources" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="2.8"></ellipse><path d="M5 6v5.5c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8V6"></path><path d="M5 11.5V17c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8v-5.5"></path></svg>
+        <span class="nav-text">数据源管理</span>
+        <span class="nav-count" id="navSourceCount">0</span>
+      </button>
+      <button class="nav-item" data-tab="sql" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M8 9.5l-2.2 2.2L8 13.9"></path><path d="M12.5 14.5h3.5"></path><path d="M11.5 8.5l1-1 1 1"></path></svg>
+        <span class="nav-text">SQL 试跑</span>
+      </button>
+      <button class="nav-item" data-tab="clients" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4"></path><path d="M12 17v4"></path><path d="M5.6 5.6l2.8 2.8"></path><path d="M15.6 15.6l2.8 2.8"></path><path d="M3 12h4"></path><path d="M17 12h4"></path><path d="M5.6 18.4l2.8-2.8"></path><path d="M15.6 8.4l2.8-2.8"></path><circle cx="12" cy="12" r="2.6"></circle></svg>
+        <span class="nav-text">一键接入 AI 工具</span>
+      </button>
+      <button class="nav-item" data-tab="access" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.4-2.8 8.2-7 10-4.2-1.8-7-5.6-7-10V6l7-3z"></path><path d="M9 12l2 2 4-4"></path></svg>
+        <span class="nav-text">访问控制</span>
+      </button>
+      <div class="nav-label nav-label-second">运维</div>
+      <button class="nav-item" data-tab="logs" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"></path><path d="M4 12h16"></path><path d="M4 18h10"></path><circle cx="19" cy="18" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+        <span class="nav-text">审计日志 &amp; 设置</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="sidebar-tip">
+        <div class="sidebar-tip-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.4-2.8 8.2-7 10-4.2-1.8-7-5.6-7-10V6l7-3z"></path><path d="M9 12l2 2 4-4"></path></svg>
+          只读安全护栏
+        </div>
+        <p>写操作在执行前即被拦截，所有查询均写入本地审计日志。</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= 主区域 ================= -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="status-pod" id="serviceStatusPod" title="本地 MCP 服务运行状态">
+          <span class="pulse-dot" id="pulseDot"></span>
+          <span id="serviceStatusText">运行中</span>
+        </div>
+        <div class="endpoint-box">
+          <span class="endpoint-label">MCP 端点</span>
+          <code id="mcpUrlText">—</code>
+          <button class="btn btn-xs btn-ghost" id="btnCopyMcpUrl" type="button" title="复制 MCP 端点地址">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            复制 URL
+          </button>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="stat-chip" title="已启用数据源 / 数据源总数">
+          已启用 <strong id="enabledCount">0</strong><span class="chip-sep">/</span><span id="sourceCount">0</span>
+        </span>
+        <span class="stat-chip" id="versionChip">v<span id="versionText">—</span></span>
+        <span class="stat-chip platform-chip" id="platformBadge">—</span>
+        <button class="icon-btn topbar-refresh" id="btnRefreshAll" type="button" title="刷新全部状态">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.9-3"></path><path d="M4 4v4h4"></path><path d="M4 13a8 8 0 0 0 14.9 3"></path><path d="M20 20v-4h-4"></path></svg>
+        </button>
+        <button class="btn btn-xs btn-ghost" id="btnLogout" type="button">退出登录</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ========== 1. 数据源管理 ========== -->
+      <section class="view active" id="view-sources">
+        <div class="view-header">
+          <div>
+            <h2>数据源管理</h2>
+            <p class="view-sub">配置数据库连接与只读安全护栏，供 AI 工具通过 MCP 协议安全访问。</p>
+          </div>
+          <div class="view-actions">
+            <button class="btn btn-secondary" id="btnImportProps" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"></path><path d="M8 7l4-4 4 4"></path><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"></path></svg>
+              从 properties 导入
+            </button>
+            <button class="btn btn-primary" id="btnAddSource" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+              新增数据源
+            </button>
+          </div>
+        </div>
+        <div class="sources-grid" id="sourcesGrid"></div>
+      </section>
+
+      <!-- ========== 2. SQL 试跑 & 表结构浏览器 ========== -->
+      <section class="view" id="view-sql">
+        <div class="view-header">
+          <div>
+            <h2>SQL 试跑 &amp; 表结构浏览器</h2>
+            <p class="view-sub">在线验证只读 SQL 与安全护栏效果，浏览表、视图、列、主键与索引信息。</p>
+          </div>
+          <div class="view-actions">
+            <label class="inline-field">
+              <span>当前数据源</span>
+              <select id="querySourceSelect" class="select"></select>
+            </label>
+          </div>
+        </div>
+        <div class="workbench">
+          <aside class="browser-pane">
+            <div id="browserListPane" class="browser-pane-inner">
+              <div class="pane-head">
+                <span class="pane-title">表 / 视图</span>
+                <button class="btn btn-xs btn-ghost" id="btnReloadObjects" type="button" title="重新加载对象列表">刷新</button>
+              </div>
+              <div class="search-box">
+                <input type="text" id="objectSearchInput" placeholder="搜索表名，如 users" autocomplete="off" spellcheck="false">
+                <button class="btn btn-sm btn-secondary" id="btnSearchObjects" type="button">搜索</button>
+              </div>
+              <div class="object-list" id="objectList"></div>
+            </div>
+            <div id="browserDetailPane" class="browser-pane-inner hidden">
+              <div class="pane-head">
+                <button class="btn btn-xs btn-ghost" id="btnBackToObjects" type="button">← 返回列表</button>
+              </div>
+              <div id="objectDetail" class="object-detail"></div>
+            </div>
+          </aside>
+
+          <section class="query-pane">
+            <div class="editor-card">
+              <div class="editor-head">
+                <span class="pane-title">SQL 编辑器（只读）</span>
+                <div class="samples" id="sqlSamples"></div>
+              </div>
+              <textarea id="sqlInput" class="sql-input" spellcheck="false" autocomplete="off" placeholder="输入只读 SQL，例如：SELECT * FROM users"></textarea>
+              <div class="editor-foot">
+                <label class="inline-field">
+                  <span>最大行数</span>
+                  <input type="number" id="queryMaxRows" class="input input-sm" min="1" max="5000" value="200">
+                </label>
+                <span class="kbd-hint"><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> 执行</span>
+                <button class="btn btn-primary" id="btnRunQuery" type="button">
+                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M7 4.5v15l13-7.5-13-7.5z"></path></svg>
+                  执行查询
+                </button>
+              </div>
+            </div>
+            <div id="queryResult" class="result-card">
+              <div class="empty-state compact">
+                <div class="empty-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M8 9.5l-2.2 2.2L8 13.9"></path><path d="M12.5 14.5h3.5"></path></svg>
+                </div>
+                <h4>等待执行查询</h4>
+                <p>选择数据源并输入只读 SQL，结果将以表格形式展示。写操作会被只读护栏拦截。</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ========== 3. 一键接入 AI 工具 ========== -->
+      <section class="view" id="view-clients">
+        <div class="view-header">
+          <div>
+            <h2>一键接入 AI 工具</h2>
+            <p class="view-sub">将 DB MCP Hub 自动写入本机 AI 客户端的 MCP 配置。需要 Token 时，可临时粘贴指定 Token，仅随本次安装请求发送，不会保存到浏览器。</p>
+          </div>
+          <div class="view-actions">
+            <label class="inline-field" title="仅随本次安装请求发送，不保存到浏览器">
+              <span>安装用 Token（可选）</span>
+              <input type="password" id="clientInstallToken" class="input input-sm" placeholder="粘贴 MCP Token" autocomplete="off" spellcheck="false">
+            </label>
+            <button class="btn btn-secondary" id="btnReloadClients" type="button">刷新检测状态</button>
+          </div>
+        </div>
+        <div class="clients-grid" id="clientsGrid"></div>
+
+        <div class="section-title-row">
+          <div>
+            <h3>通用接入配置</h3>
+            <p class="view-sub">适用于其他任意支持 MCP 的客户端，可直接复制使用。片段仅包含 Token 占位符，不会显示明文 Token。</p>
+          </div>
+        </div>
+        <div class="generic-grid">
+          <div class="code-card">
+            <div class="code-card-head">
+              <div class="code-card-title">
+                <span class="tag tag-blue">Streamable HTTP</span>
+                <span class="code-card-sub">推荐 · 无需额外进程</span>
+              </div>
+              <button class="btn btn-xs btn-secondary" type="button" data-copy-snippet="http">复制 JSON</button>
+            </div>
+            <pre class="code-block" id="httpSnippet"></pre>
+            <p class="code-card-note">仅当服务端已启用 MCP Token 鉴权时，片段才包含 <code>Authorization: Bearer &lt;YOUR_MCP_TOKEN&gt;</code> 占位符；匿名访问模式不包含该头。Streamable HTTP 为明文传输，请仅在可信局域网使用。</p>
+          </div>
+          <div class="code-card">
+            <div class="code-card-head">
+              <div class="code-card-title">
+                <span class="tag tag-slate">Stdio 启动参数</span>
+                <span class="code-card-sub">由客户端拉起本地进程</span>
+              </div>
+              <button class="btn btn-xs btn-secondary" type="button" data-copy-snippet="stdio">复制 JSON</button>
+            </div>
+            <pre class="code-block" id="stdioSnippet"></pre>
+            <p class="code-card-note">Stdio 由客户端拉起本机进程，按本地可信进程处理，不受 HTTP Token 范围限制，可访问全部已启用数据源；请仅在可信本机环境使用。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 4. 访问控制 ========== -->
+      <section class="view" id="view-access">
+        <div class="view-header">
+          <div>
+            <h2>访问控制</h2>
+            <p class="view-sub">管理可访问 MCP 的 Token 与匿名访问策略。网页管理账号与 MCP Token 完全独立；当前管理员修改登录密码的位置：本页下方「修改网页登录密码」区域。</p>
+          </div>
+          <div class="view-actions">
+            <button class="btn btn-primary" id="btnAddToken" type="button">新增 Token</button>
+          </div>
+        </div>
+
+        <div class="card access-card">
+          <div class="settings-meta">
+            <div class="meta-row">
+              <span class="meta-label">匿名访问（无 Token）</span>
+              <div class="meta-value">
+                <label class="switch-inline">
+                  <input type="checkbox" id="anonymousSwitch">
+                  <span class="switch"></span>
+                  <span id="anonymousLabel">已关闭</span>
+                </label>
+              </div>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">风险提示</span>
+              <div class="meta-value">
+                <span class="field-hint">开启匿名访问后，任何能访问 MCP 端点的客户端无需 Token 即可查询已授权数据源。存在任意 Token 时匿名访问会被强制关闭；撤销最后一个 Token 后仍保持拒绝，需显式开启匿名访问。</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title-row">
+          <div>
+            <h3>MCP Token</h3>
+            <p class="view-sub">每个 Token 可限制访问的数据源范围，可直接在下方查看与复制；用于「一键接入 AI 工具」或 HTTP 请求头 <code>Authorization: Bearer &lt;Token&gt;</code>。</p>
+          </div>
+        </div>
+        <div class="tokens-list" id="tokensList"></div>
+
+        <div class="section-title-row">
+          <div>
+            <h3>修改网页登录密码</h3>
+            <p class="view-sub">修改成功后当前登录会话将失效，需要使用新密码重新登录。</p>
+          </div>
+        </div>
+        <div class="card settings-card">
+          <form id="passwordForm" class="settings-form" autocomplete="off">
+            <div class="form-row">
+              <div class="field">
+                <label for="oldPassword">当前密码</label>
+                <input type="password" id="oldPassword" class="input" autocomplete="current-password">
+              </div>
+              <div class="field">
+                <label for="newPassword">新密码</label>
+                <input type="password" id="newPassword" class="input" autocomplete="new-password">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="confirmNewPassword">确认新密码</label>
+                <input type="password" id="confirmNewPassword" class="input" autocomplete="new-password">
+              </div>
+            </div>
+            <div class="settings-actions">
+              <button class="btn btn-primary" id="btnChangePassword" type="submit">修改密码并注销</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ========== 5. 审计日志 & 系统设置 ========== -->
+      <section class="view" id="view-logs">
+        <div class="view-header">
+          <div>
+            <h2>实时审计日志 &amp; 系统设置</h2>
+            <p class="view-sub">追踪每一次来自 MCP 与 UI 的查询调用，调整本地服务监听配置。</p>
+          </div>
+          <div class="view-actions">
+            <label class="switch-inline" title="开启后每 3 秒自动刷新日志">
+              <input type="checkbox" id="logAutoRefresh" checked>
+              <span class="switch"></span>
+              <span>自动刷新</span>
+            </label>
+            <button class="btn btn-secondary" id="btnRefreshLogs" type="button">立即刷新</button>
+            <button class="btn btn-danger-ghost" id="btnClearLogs" type="button">清空日志</button>
+          </div>
+        </div>
+
+        <div class="card logs-card">
+          <div class="logs-table-wrap" id="logsTableWrap"></div>
+        </div>
+
+        <div class="section-title-row">
+          <div>
+            <h3>服务设置</h3>
+            <p class="view-sub">修改监听地址与端口，保存后需重启服务生效。可自由选择仅本机监听或局域网监听。</p>
+          </div>
+        </div>
+        <div class="card settings-card">
+          <div class="settings-meta">
+            <div class="meta-row">
+              <span class="meta-label">配置文件路径</span>
+              <div class="meta-value">
+                <code id="settingConfigPath">—</code>
+                <button class="btn btn-xs btn-ghost" id="btnCopyConfigPath" type="button">复制</button>
+              </div>
+            </div>
+          </div>
+          <form id="settingsForm" class="settings-form" autocomplete="off">
+            <div class="form-row">
+              <div class="field">
+                <label for="settingHost">监听地址 (host)</label>
+                <input type="text" id="settingHost" class="input" placeholder="127.0.0.1" spellcheck="false">
+                <span class="field-hint">默认 127.0.0.1，仅本机可访问；局域网共享可改为 0.0.0.0。Streamable HTTP 为明文传输，请仅在可信局域网使用，并配合「访问控制」中的 MCP Token 限制访问。</span>
+              </div>
+              <div class="field">
+                <label for="settingPort">监听端口 (port)</label>
+                <input type="number" id="settingPort" class="input" min="1" max="65535" placeholder="29481">
+              </div>
+            </div>
+            <div class="settings-actions">
+              <div id="restartNotice" class="restart-notice hidden">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5"></path><circle cx="12" cy="16.5" r="1" fill="currentColor" stroke="none"></circle><path d="M10.3 3.9L2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+                配置已保存，请重启 DB MCP Hub 服务使新配置生效。
+              </div>
+              <button class="btn btn-primary" id="btnSaveSettings" type="submit">保存服务设置</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ================= 登录 / 首次设置弹窗 ================= -->
+<div class="modal-backdrop" id="authModal" aria-hidden="true">
+  <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal-header">
+      <div>
+        <h3 id="authTitle">登录 DB MCP Hub</h3>
+        <p class="modal-sub" id="authSub">请输入网页管理账号登录控制台。</p>
+      </div>
+    </div>
+    <div class="modal-body">
+      <form id="authForm" autocomplete="off">
+        <div class="field">
+          <label for="authUsername">网页管理账号</label>
+          <input type="text" id="authUsername" class="input" placeholder="用户名" autocomplete="username" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="authPassword">密码</label>
+          <input type="password" id="authPassword" class="input" placeholder="密码" autocomplete="current-password">
+        </div>
+        <div class="field hidden" id="authConfirmField">
+          <label for="authConfirmPassword">确认密码</label>
+          <input type="password" id="authConfirmPassword" class="input" placeholder="再次输入密码" autocomplete="new-password">
+        </div>
+        <div id="authError" class="inline-error hidden"></div>
+        <div class="settings-actions">
+          <button class="btn btn-primary" id="btnAuthSubmit" type="submit">登录</button>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <div class="modal-footer-left">
+        <span class="footer-hint" id="authFooterHint">账号与 MCP Token 完全独立。</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 数据源编辑弹窗 ================= -->
+<div class="modal-backdrop" id="sourceModal" aria-hidden="true">
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="sourceModalTitle">
+    <div class="modal-header">
+      <div>
+        <h3 id="sourceModalTitle">新增数据源</h3>
+        <p class="modal-sub" id="sourceModalSub">填写数据库连接信息，建议保持只读安全护栏开启。</p>
+      </div>
+      <button class="icon-btn" type="button" data-close="sourceModal" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="sourceForm" autocomplete="off">
+        <div class="form-row">
+          <div class="field">
+            <label for="srcType">数据库类型</label>
+            <select id="srcType" class="select">
+              <option value="oracle">Oracle</option>
+              <option value="postgres">PostgreSQL</option>
+              <option value="mysql">MySQL</option>
+              <option value="sqlserver">SQL Server</option>
+              <option value="sqlite">SQLite</option>
+            </select>
+          </div>
+          <div class="field" id="oracleModeField">
+            <label>Oracle 连接模式</label>
+            <div class="segmented" id="oracleModeGroup">
+              <button type="button" class="seg-btn active" data-mode="service">Service Name</button>
+              <button type="button" class="seg-btn" data-mode="sid">SID</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="srcId">数据源 ID <span class="req">*</span></label>
+            <input type="text" id="srcId" class="input" placeholder="例如 local-db" autocomplete="off" spellcheck="false">
+            <span class="field-hint" id="srcIdHint">仅允许字母、数字、连字符与下划线，创建后不可修改。</span>
+          </div>
+          <div class="field">
+            <label for="srcName">显示名称 <span class="req">*</span></label>
+            <input type="text" id="srcName" class="input" placeholder="例如 本地测试库" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="form-row" id="connHostPortRow">
+          <div class="field">
+            <label for="srcHost">主机 <span class="req">*</span></label>
+            <input type="text" id="srcHost" class="input" placeholder="例如 127.0.0.1" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="srcPort">端口 <span class="req">*</span></label>
+            <input type="number" id="srcPort" class="input" min="1" max="65535" placeholder="1521">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field" id="databaseField">
+            <label for="srcDatabase" id="srcDatabaseLabel">数据库 / Service Name <span class="req">*</span></label>
+            <input type="text" id="srcDatabase" class="input" placeholder="例如 ORCL / ORCLPDB1" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+
+        <div class="form-row" id="credentialsRow">
+          <div class="field">
+            <label for="srcUsername">用户名</label>
+            <input type="text" id="srcUsername" class="input" placeholder="数据库账号" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="srcPassword">密码</label>
+            <input type="password" id="srcPassword" class="input" placeholder="数据库密码" autocomplete="new-password">
+            <span class="field-hint" id="srcPasswordHint">密码仅保存在本机配置文件中。</span>
+          </div>
+        </div>
+
+        <div class="guard-box" id="readOnlyGuardBox">
+          <div class="guard-info">
+            <div class="guard-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.4-2.8 8.2-7 10-4.2-1.8-7-5.6-7-10V6l7-3z"></path><path d="M9 12l2 2 4-4"></path></svg>
+              强制只读安全护栏
+              <span class="guard-recommend">强烈建议开启</span>
+            </div>
+            <p>开启后仅允许 SELECT / SHOW / DESC 等只读语句，任何写操作将在执行前被拦截并记录审计日志。</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="srcReadOnly" checked>
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="form-row form-row-3">
+          <div class="field">
+            <label for="srcMaxRows">最大返回行数</label>
+            <input type="number" id="srcMaxRows" class="input" min="1" max="100000" value="200">
+            <span class="field-hint">超出后结果自动截断，默认 200。</span>
+          </div>
+          <div class="field">
+            <label for="srcTimeout">查询超时（秒）</label>
+            <input type="number" id="srcTimeout" class="input" min="1" max="600" value="15">
+            <span class="field-hint">超时自动取消查询，默认 15 秒。</span>
+          </div>
+          <div class="field">
+            <label>启用状态</label>
+            <div class="enable-line">
+              <label class="switch">
+                <input type="checkbox" id="srcEnabled" checked>
+                <span class="switch-slider"></span>
+              </label>
+              <span class="field-hint" id="srcEnabledHint">启用后该数据源会暴露给 AI 工具。</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="srcDescription">业务描述（给 AI 看）</label>
+          <textarea id="srcDescription" class="input textarea" rows="2" placeholder="例如：本地测试库，包含用户、订单等业务表，适合查询基础业务数据。"></textarea>
+        </div>
+
+        <div id="sourceTestPanel" class="test-panel hidden"></div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <div class="modal-footer-left">
+        <button class="btn btn-outline" id="btnTestSource" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12L13 2z"></path></svg>
+          测试连接
+        </button>
+      </div>
+      <div class="modal-footer-right">
+        <button class="btn btn-ghost" type="button" data-close="sourceModal">取消</button>
+        <button class="btn btn-primary" id="btnSaveSource" type="button">保存数据源</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 导入 properties 弹窗 ================= -->
+<div class="modal-backdrop" id="importModal" aria-hidden="true">
+  <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal-header">
+      <div>
+        <h3 id="importModalTitle">从 properties 导入</h3>
+        <p class="modal-sub">粘贴 Spring 配置文件内容，自动解析数据库连接并填入新增表单。</p>
+      </div>
+      <button class="icon-btn" type="button" data-close="importModal" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="importContent">application-localhost.properties 内容</label>
+        <textarea id="importContent" class="input textarea mono" rows="13" spellcheck="false" placeholder="例如：&#10;spring.datasource.url=jdbc:oracle:thin:@//127.0.0.1:1521/ORCLPDB1&#10;spring.datasource.username=app_user&#10;spring.datasource.password=******"></textarea>
+        <span class="field-hint">支持 Oracle / PostgreSQL / MySQL / SQL Server JDBC 连接串，解析结果可继续编辑后再保存。</span>
+      </div>
+      <div id="importError" class="inline-error hidden"></div>
+    </div>
+    <div class="modal-footer">
+      <div class="modal-footer-left">
+        <span class="footer-hint">解析后不会直接保存，需确认表单内容。</span>
+      </div>
+      <div class="modal-footer-right">
+        <button class="btn btn-ghost" type="button" data-close="importModal">取消</button>
+        <button class="btn btn-primary" id="btnDoImport" type="button">解析并填入表单</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 代码片段弹窗 ================= -->
+<div class="modal-backdrop" id="snippetModal" aria-hidden="true">
+  <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="snippetModalTitle">
+    <div class="modal-header">
+      <div>
+        <h3 id="snippetModalTitle">MCP 配置片段</h3>
+        <p class="modal-sub" id="snippetModalSub">片段仅包含 Token 占位符，不会显示明文 Token；请手动替换为有效 Token。</p>
+      </div>
+      <button class="icon-btn" type="button" data-close="snippetModal" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <pre class="code-block snippet-pre" id="snippetContent"></pre>
+    </div>
+    <div class="modal-footer">
+      <div class="modal-footer-left">
+        <span class="footer-hint" id="snippetPathHint"></span>
+      </div>
+      <div class="modal-footer-right">
+        <button class="btn btn-ghost" type="button" data-close="snippetModal">关闭</button>
+        <button class="btn btn-primary" id="btnCopySnippet" type="button">复制 JSON</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Token 编辑弹窗 ================= -->
+<div class="modal-backdrop" id="tokenModal" aria-hidden="true">
+  <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="tokenModalTitle">
+    <div class="modal-header">
+      <div>
+        <h3 id="tokenModalTitle">新增 Token</h3>
+        <p class="modal-sub" id="tokenModalSub">创建后将生成可用于接入 MCP 的访问令牌，可随时在访问控制列表查看和复制。</p>
+      </div>
+      <button class="icon-btn" type="button" data-close="tokenModal" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="tokenForm" autocomplete="off">
+        <div class="field">
+          <label for="tokenName">Token 名称 <span class="req">*</span></label>
+          <input type="text" id="tokenName" class="input" placeholder="例如：Cursor 本机" autocomplete="off">
+        </div>
+        <div class="field">
+          <label class="checkbox-line">
+            <input type="checkbox" id="tokenAllSources">
+            <span>允许访问全部数据源（包括未来新增）</span>
+          </label>
+        </div>
+        <div class="field" id="tokenSourcesField">
+          <label>允许访问的数据源 <span class="req">*</span></label>
+          <div id="tokenSourceList" class="token-source-list"></div>
+          <span class="field-hint">未勾选全部数据源时，至少选择一个数据源。</span>
+        </div>
+        <div id="tokenFormError" class="inline-error hidden"></div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <div class="modal-footer-left">
+        <span class="footer-hint">保存后可在访问控制页面随时查看与复制。</span>
+      </div>
+      <div class="modal-footer-right">
+        <button class="btn btn-ghost" type="button" data-close="tokenModal">取消</button>
+        <button class="btn btn-primary" id="btnSaveToken" type="button">保存 Token</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Token 一次性显示弹窗 ================= -->
+<div class="modal-backdrop" id="tokenOnceModal" aria-hidden="true">
+  <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="tokenOnceTitle">
+    <div class="modal-header">
+      <div>
+        <h3 id="tokenOnceTitle">Token 已生成</h3>
+        <p class="modal-sub">可在「访问控制」列表中随时查看或复制此 Token。</p>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Token 明文</label>
+        <pre class="code-block" id="tokenOnceValue"></pre>
+      </div>
+      <div class="field-hint">使用时请将此 Token 填入「一键接入 AI 工具 → 安装用 Token」，或在客户端 HTTP 配置请求头中添加 <code>Authorization: Bearer &lt;Token&gt;</code>。</div>
+    </div>
+    <div class="modal-footer">
+      <div class="modal-footer-left">
+        <span class="footer-hint">也可在访问控制卡片中随时复制。</span>
+      </div>
+      <div class="modal-footer-right">
+        <button class="btn btn-ghost" type="button" data-close="tokenOnceModal">关闭</button>
+        <button class="btn btn-primary" id="btnCopyTokenOnce" type="button">复制 Token</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 确认弹窗 ================= -->
+<div class="modal-backdrop" id="confirmModal" aria-hidden="true">
+  <div class="modal modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-header">
+      <div>
+        <h3 id="confirmTitle">请确认操作</h3>
+      </div>
+      <button class="icon-btn" type="button" data-close="confirmModal" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p id="confirmMessage" class="confirm-message"></p>
+    </div>
+    <div class="modal-footer">
+      <div class="modal-footer-left"></div>
+      <div class="modal-footer-right">
+        <button class="btn btn-ghost" type="button" data-close="confirmModal">取消</button>
+        <button class="btn btn-danger" id="btnConfirmOk" type="button">确认</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>
